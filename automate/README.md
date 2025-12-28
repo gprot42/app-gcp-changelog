@@ -12,11 +12,12 @@ Cloud Run Job for automated changelog emails with Cloud Scheduler.
 
 ## Files
 
+- `01-gcloud-builds.sh` - Build container image
+- `02-setup.sh` - Setup Cloud Run Job and Scheduler
+- `99-cleanup.sh` - Remove all deployed resources
 - `showme-myupdates.sh` - Main script that sends changelog emails
 - `smtp_proxy.py` - SMTP to Gmail API proxy (embedded in container)
 - `Dockerfile` - Container image (includes both app and smtp proxy)
-- `cloudbuild.yaml` - Cloud Build config
-- `setup.sh` - Setup Cloud Scheduler (7 AM Zurich time daily)
 - `gmail_service_account.json` - Service account key (not in git)
 
 ## Deploy
@@ -24,13 +25,12 @@ Cloud Run Job for automated changelog emails with Cloud Scheduler.
 ### Step 1: Build and push image
 ```bash
 cd automate
-gcloud builds submit --config cloudbuild.yaml ..
+./01-gcloud-builds.sh
 ```
 
 ### Step 2: Setup job and scheduler
 ```bash
-chmod +x setup.sh
-./setup.sh
+./02-setup.sh
 ```
 
 This will prompt for email addresses, then:
