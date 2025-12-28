@@ -1,0 +1,33 @@
+steps:
+  # Build the changelog application image (includes smtp_proxy)
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/changelog-app:${_TAG}'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/changelog-app:latest'
+      - '-f'
+      - 'automate/Dockerfile'
+      - '.'
+    id: 'build-app'
+
+  # Push image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/changelog-app:${_TAG}']
+    waitFor: ['build-app']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/changelog-app:latest']
+    waitFor: ['build-app']
+
+images:
+  - 'gcr.io/$PROJECT_ID/changelog-app:${_TAG}'
+  - 'gcr.io/$PROJECT_ID/changelog-app:latest'
+
+substitutions:
+  _TAG: 'latest'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
