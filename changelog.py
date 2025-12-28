@@ -55,9 +55,12 @@ SERVICE_GROUPS = {
         'cloud-scheduler', 'config-connector', 'resource-manager'
     ],
     'ai': [
-        'ai-app-builder', 'antigravity', 'dialogflow', 'document-ai', 'gemini-cli', 'gemini-code-assist',
+        'ai-app-builder', 'antigravity', 'dialogflow', 'document-ai', 'gemini-code-assist',
         'speech-to-text', 'talent-solution', 'text-to-speech', 'translation',
         'vertex-ai', 'video-intelligence'
+    ],
+    'gemini-cli': [
+        'gemini-cli'
     ],
     'specialized': [
         'cloud-composer', 'healthcare-api', 'blockchain-node-engine'
@@ -1447,6 +1450,32 @@ class ReleaseNotesScraper:
         has_headers = bool(soup.find_all(['h1', 'h2', 'h3', 'h4']))
         has_long_content = len(soup.get_text(strip=True)) > 200
         
+        # Special handling for GitHub releases (gemini-cli, etc.)
+        # These have "What's Changed" sections with many PRs that should be formatted as a list
+        is_github_release = 'github.com' in entry_link or "What's Changed" in content or "Full Changelog" in content
+        if is_github_release:
+            # Parse each list item as a separate change entry
+            list_items = soup.find_all('li')
+            if list_items:
+                for li in list_items:
+                    # Use separator to preserve spaces between elements (e.g., "by @author in #123")
+                    text = li.get_text(separator=' ', strip=True)
+                    # Clean up extra spaces
+                    text = re.sub(r'\s+', ' ', text)
+                    # Get any PR link
+                    pr_link = li.find('a', href=True)
+                    pr_url = pr_link.get('href', '') if pr_link else ''
+                    if text and len(text) > 5:
+                        # Format as "• PR description by @author"
+                        items.append({
+                            'text': f"• {text}",
+                            'category': self._categorize_item(text=text),
+                            'urls': [pr_url] if pr_url else ([entry_link] if entry_link else [])
+                        })
+                if items:
+                    return items  # Return early with properly formatted GitHub items
+
+        
         # For GCP release notes XML feeds, look for specific div classes first
         release_divs = soup.find_all('div', class_=['release-feature', 'release-changed', 'release-announcement', 'release-breaking', 'release-issue'])
         if release_divs:
@@ -2633,7 +2662,11 @@ class ReleaseNotesScraper:
                     category_class = item['category'].replace('-', '')
                     html.append(f'        <div class="release-item {category_class}">')
                     html.append(f'            <span class="category {category_class}">{item["category"].replace("-", " ").upper()}</span>')
-                    html.append(f'            {item["text"]}') # Use the raw HTML content
+                    html.append(f'            {item["text"]}')
+                    # Add clickable links if URLs are available
+                    if item.get('urls'):
+                        links_html = ' '.join([f'<a href="{url}" target="_blank" style="margin-left: 5px; color: #667eea;">📄 Read More</a>' for url in item['urls'][:2]])
+                        html.append(f'            <div style="margin-top: 8px; font-size: 0.9em;">{links_html}</div>')
                     html.append('        </div>')
                 html.append('    </div>')
         
