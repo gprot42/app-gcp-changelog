@@ -94,7 +94,7 @@ gcloud run jobs deploy ${JOB_NAME} \
   --image=gcr.io/${PROJECT_ID}/changelog-app:latest \
   --region=${REGION} \
   --set-env-vars="FROMEMAIL=${FROM_EMAIL},TOEMAIL=${TO_EMAIL}" \
-  --set-secrets="/app/gmail_service_account.json=${SECRET_NAME}:latest" \
+  --set-secrets="/secrets/gmail_service_account.json=${SECRET_NAME}:latest" \
   --quiet
 
 echo "✓ Cloud Run Job deployed"
